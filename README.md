@@ -9,7 +9,7 @@ I turn satellite and spatial data into maps and analysis for disaster risk, envi
 - **Flood:** flood mapping with Sentinel-1 radar, flood risk mapping, and post-flood recovery with night-time lights
 - **Landslide:** vulnerability mapping with Shannon entropy, and evacuation and emergency route analysis (published)
 - **Air quality:** Sentinel-5P pollution analysis and hotspot mapping in Chattogram
-- **Climate and heat:** land surface temperature mapping, and drought–heat risk in the Barind region (undergraduate thesis)
+- **Heat:** land surface temperature mapping
 - **Urban change:** built-up area change from Landsat images
 - **Field work:** field survey and data checking for the Chattogram Metropolitan Master Plan (2024–2041), CDA
 
