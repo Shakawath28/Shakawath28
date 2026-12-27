@@ -2,7 +2,7 @@
 
 **Urban & Regional Planning student, CUET, Bangladesh | GIS, Remote Sensing & Google Earth Engine**
 
-I turn satellite and spatial data into maps and analysis for disaster risk, environment and urban planning in Bangladesh.
+I work with GIS and Remote Sensing, using spatial analysis, statistics and coding to study real-world problems.
 
 ### Experience
 
