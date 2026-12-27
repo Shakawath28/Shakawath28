@@ -1,12 +1,32 @@
 # Shakawat Hossain Tamim
 
-**Urban & Regional Planning, CUET, Bangladesh | GIS, Remote Sensing & Google Earth Engine**
+**Urban & Regional Planning student, CUET, Bangladesh | GIS, Remote Sensing & Google Earth Engine**
 
-I use satellite data and GIS to study floods, landslides and air quality in Bangladesh.
+I turn satellite and spatial data into maps and analysis for disaster risk, environment and urban planning in Bangladesh.
 
-**Tools:** ArcGIS Pro · QGIS · Google Earth Engine · Python · JavaScript
+### Experience
 
-**Award:** Champion, GIS Case Competition, MIST Environment Fest 2025
+- **Flood:** flood mapping with Sentinel-1 radar, flood risk mapping, and post-flood recovery with night-time lights
+- **Landslide:** vulnerability mapping with Shannon entropy, and evacuation and emergency route analysis (published)
+- **Air quality:** Sentinel-5P pollution analysis and hotspot mapping in Chattogram
+- **Climate and heat:** land surface temperature mapping, and drought–heat risk in the Barind region (undergraduate thesis)
+- **Urban change:** built-up area change from Landsat images
+- **Field work:** field survey and data checking for the Chattogram Metropolitan Master Plan (2024–2041), CDA
+
+### Skills
+
+| Area | Tools |
+|---|---|
+| **GIS** | ArcGIS Pro · ArcMap · QGIS |
+| **Remote sensing** | Google Earth Engine (GEE) · ERDAS Imagine |
+| **Visualization** | Google Earth Pro · Google Earth Studio |
+| **Programming** | JavaScript (GEE) · Python |
+
+### Award
+
+Champion, GIS Case Competition, MIST Environment Fest 2025
+
+### Contents
 
 | Section | What is inside |
 |---|---|
