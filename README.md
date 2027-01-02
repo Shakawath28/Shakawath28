@@ -60,9 +60,11 @@ Weighted overlay of six factors: elevation, slope, distance to stream, land cove
 Sentinel-1 radar to detect flooding in June 2025, and VIIRS night-time lights to measure recovery against population, wealth and road density.<br>
 [Project page](Course_Project/Bhola_Flood_Detection_and_Recovery) · [Code](GEE_Script/bhola_flood_detection_and_recovery.js) · [Open in Earth Engine](https://code.earthengine.google.com/a736dae1a2ceb0be35d2c5e9e64346e9)
 
-### 3. Landslide Vulnerability with Shannon Entropy
+### 3. Landslide Hazard Zoning, Chattogram–Rangamati Highway
 
-Eight terrain and environmental factors, weighted objectively with Shannon entropy and combined into one vulnerability raster.<br>
+<img src="Course_Project/Landslide_Vulnerability_Shannon_Entropy/factor_maps.jpg" alt="Eight landslide factor maps of the highway corridor" width="600">
+
+Eight terrain and environmental factors along the highway corridor, weighted with Shannon entropy and combined in ArcGIS Pro.<br>
 [Project page](Course_Project/Landslide_Vulnerability_Shannon_Entropy) · [Code](Course_Project/Landslide_Vulnerability_Shannon_Entropy/shannon_entropy_landslide.py)
 
 ---
