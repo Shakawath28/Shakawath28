@@ -80,6 +80,7 @@ var permanentWater = ee.Image('JRC/GSW1_4/GlobalSurfaceWater')
   .select('seasonality').unmask(0).gte(10);
 var flooded = floodRaw.and(permanentWater.not());
 flooded = flooded.updateMask(flooded);
+var floodedOverview = flooded; // used only to draw the zoomed-out map
 
 // Remove very small patches (fewer than 8 connected pixels).
 flooded = flooded.updateMask(flooded.connectedPixelCount(25).gte(8));
@@ -87,7 +88,13 @@ flooded = flooded.updateMask(flooded.connectedPixelCount(25).gte(8));
 Map.addLayer(ratioVH, {min: 0, max: 2}, 'VH ratio', false);
 Map.addLayer(ratioVV, {min: 0, max: 2}, 'VV ratio', false);
 Map.addLayer(permanentWater.selfMask().clip(Bhola), {palette: ['08306b']}, 'Permanent water', false);
-Map.addLayer(flooded, {palette: ['0000FF']}, 'Flooded area');
+// Earth Engine calculates map layers at the zoom level of the screen, not at 10 m.
+// When zoomed out, the small-patch filter hides almost all flooded areas.
+// - Overview layer: no small-patch filter, for an approximate zoomed-out view.
+// - Final layer: turn it on and zoom in to level 14 or more to see it correctly.
+// The area in step 6 and the export in step 7 always use 10 m pixels.
+Map.addLayer(floodedOverview, {palette: ['0000FF']}, 'Flooded area (overview, approximate)');
+Map.addLayer(flooded, {palette: ['FF00FF']}, 'Flooded area (final, zoom in to 14+)', false);
 
 // ---------------------------
 // 6. Flooded area
