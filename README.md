@@ -57,7 +57,10 @@ Weighted overlay of six factors: elevation, slope, distance to stream, land cove
 
 ### 2. Flood Detection and Recovery Assessment, Bhola District
 
+<img src="Course_Project/Bhola_Flood_Detection_and_Recovery/recovery_map_and_wealth.png" alt="Night-light recovery map of Bhola and its relation with wealth" width="600">
+
 Sentinel-1 radar to detect flooding in June 2025, and VIIRS night-time lights to measure recovery against population, wealth and road density.<br>
+**Result:** wealthier places recovered slightly more, but wealth and population explain only about 6% of the variation.<br>
 [Project page](Course_Project/Bhola_Flood_Detection_and_Recovery) · [Code](GEE_Script/bhola_flood_detection_and_recovery.js) · [Open in Earth Engine](https://code.earthengine.google.com/a736dae1a2ceb0be35d2c5e9e64346e9)
 
 ### 3. Landslide Hazard Zoning, Chattogram–Rangamati Highway

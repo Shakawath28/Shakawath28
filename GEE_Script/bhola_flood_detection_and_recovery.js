@@ -162,7 +162,10 @@ var rwi = ee.FeatureCollection("projects/sat-io/open-datasets/facebook/relative_
 // Variable 3: Road Density (GHSL)
 var ghsl = ee.ImageCollection("JRC/GHSL/P2023A/GHS_BUILT_C").first();
 // Value 5 represents Road surfaces / Open spaces in this dataset
-var roads = ghsl.select('built_characteristics').eq(5);
+// Average the 10 m pixels when the data is used at 100 m. Without this step,
+// most roads are skipped and the road density is 0 almost everywhere.
+var roads = ghsl.select('built_characteristics').eq(5)
+  .reduceResolution({reducer: ee.Reducer.mean(), maxPixels: 1024});
 // Calculate the mean density of roads within a 500-meter circular kernel
 var roadDensity = roads.reduceNeighborhood({
   reducer: ee.Reducer.mean(),
@@ -215,6 +218,7 @@ var coefficients = ee.Array(result.get('coefficients')).transpose();
 
 print('--- Regression Results ---');
 print('Number of sample points:', regressionData.size());
+print('Sample points with a road density above 0:', regressionData.filter(ee.Filter.gt('RoadDensity', 0)).size());
 print('RMS residual:', ee.Array(result.get('residuals')).get([0]));
 print('Intercept (β0):', coefficients.get([0,0]));
 print('PopDensity Coeff (β1):', coefficients.get([0,1]));
