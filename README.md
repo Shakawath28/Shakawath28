@@ -61,7 +61,7 @@ Weighted overlay of six factors: elevation, slope, distance to stream, land cove
 
 Sentinel-1 radar to detect flooding in June 2025, and VIIRS night-time lights to measure recovery against population, wealth and road density.<br>
 **Result:** about 221 km² of flooding detected, mostly in the south. By early 2026, lights had become brighter again at 42% of the sample points.<br>
-[Project page](Course_Project/Bhola_Flood_Detection_and_Recovery) · [Code](GEE_Script/bhola_flood_detection_and_recovery.js) · [Earth Engine (older version)](https://code.earthengine.google.com/a736dae1a2ceb0be35d2c5e9e64346e9)
+[Project page](Course_Project/Bhola_Flood_Detection_and_Recovery) · [Code](GEE_Script/bhola_flood_detection_and_recovery.js) · [Earth Engine](https://code.earthengine.google.com/6059fa1b45d513ad413568746f021ea0)
 
 ### 3. Landslide Hazard Zoning, Chattogram–Rangamati Highway
 
@@ -77,7 +77,7 @@ Eight terrain and environmental factors along the highway corridor, weighted wit
 | Script | Data | Link |
 |---|---|---|
 | SO₂ over Bangladesh, 2021–2025 | Sentinel-5P | [Code](GEE_Script/so2_bangladesh_sentinel5p.js) |
-| Flood detection and recovery, Bhola | Sentinel-1, VIIRS | [Code](GEE_Script/bhola_flood_detection_and_recovery.js) · [Earth Engine (older version)](https://code.earthengine.google.com/a736dae1a2ceb0be35d2c5e9e64346e9) |
+| Flood detection and recovery, Bhola | Sentinel-1, VIIRS | [Code](GEE_Script/bhola_flood_detection_and_recovery.js) · [Earth Engine](https://code.earthengine.google.com/6059fa1b45d513ad413568746f021ea0) |
 | Land surface temperature | See script | [Earth Engine](https://code.earthengine.google.com/df76762580f04e8748e3920d4827ebb3) |
 
 ---

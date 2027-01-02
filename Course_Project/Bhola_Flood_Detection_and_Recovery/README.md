@@ -57,5 +57,5 @@ OLS regression, n = 284, R² = 0.05, robust (HC3) intervals. Road density is lef
 ## Links
 
 - [Code in this repository](../../GEE_Script/bhola_flood_detection_and_recovery.js)
-- [Open in Google Earth Engine (older version)](https://code.earthengine.google.com/a736dae1a2ceb0be35d2c5e9e64346e9)
+- [Open in Google Earth Engine](https://code.earthengine.google.com/6059fa1b45d513ad413568746f021ea0)
 - [Report (PDF)](https://github.com/user-attachments/files/26639454/Assignment_9.Shakawat_Hossain.pdf)
