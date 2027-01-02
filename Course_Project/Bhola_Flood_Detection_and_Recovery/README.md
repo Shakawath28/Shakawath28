@@ -5,7 +5,7 @@
 ## Method
 
 1. **Flood detection:** smooth the Sentinel-1 VV and VH images, then compare the May 2025 median with the June 2025 minimum (ratio thresholds: VH 1.25, VV 1.2). Permanent water and very small patches are removed.
-2. **Recovery index:** compare VIIRS night-time lights before the flood, after it, and in early 2026.
+2. **Recovery index:** compare VIIRS night-time lights before the flood, after it, and in early 2026. Pixels that are less than half land are removed.
 3. **Regression:** relate the recovery index to population density, relative wealth and road density (OLS).
 
 ## Recovery results
@@ -25,7 +25,7 @@ Recovery index = (January–March 2026 − August–October 2025) ÷ baseline. A
 
 OLS regression, n = 336, R² = 0.06, robust (HC3) intervals. The two factors explain only a small part of the recovery.
 
-These results use January–June 2025 as the baseline. The current script ends the baseline on 31 May 2025. Road density is left out because it was above 0 at only 3 points.
+These results use January–June 2025 as the baseline. The current script ends the baseline on 31 May 2025 and removes river pixels, which are still in this map. Road density is left out because it was above 0 at only 3 points.
 
 **Data:** [recovery_sample_points.csv](recovery_sample_points.csv)
 
@@ -34,7 +34,7 @@ These results use January–June 2025 as the baseline. The current script ends t
 | Data | Source |
 |---|---|
 | Radar images | Sentinel-1 GRD |
-| Permanent water | JRC Global Surface Water |
+| Permanent water | ESA WorldCover 2021, JRC Global Surface Water |
 | District boundary | FAO GAUL 2015 |
 | Night-time lights | NASA VIIRS VNP46A2 |
 | Population | WorldPop |

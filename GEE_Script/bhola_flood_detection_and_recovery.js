@@ -75,9 +75,15 @@ var floodRaw = ratioVH.gt(VH_THRESHOLD).and(ratioVV.gt(VV_THRESHOLD));
 // ---------------------------
 // 5. Clean the flood mask
 // ---------------------------
-// Remove permanent water (water for 10 or more months a year).
-var permanentWater = ee.Image('JRC/GSW1_4/GlobalSurfaceWater')
+// Remove permanent water. Two datasets are combined, because clouds can
+// hide parts of the rivers in the Landsat-based JRC data:
+// - ESA WorldCover 2021, class 80 (permanent water, from Sentinel-1 and 2)
+// - JRC Global Surface Water (water for 10 or more months a year)
+var worldCoverWater = ee.ImageCollection('ESA/WorldCover/v200').first()
+  .select('Map').unmask(80).eq(80); // no data = open sea, so it counts as water
+var jrcWater = ee.Image('JRC/GSW1_4/GlobalSurfaceWater')
   .select('seasonality').unmask(0).gte(10);
+var permanentWater = worldCoverWater.or(jrcWater);
 var flooded = floodRaw.and(permanentWater.not());
 flooded = flooded.updateMask(flooded);
 var floodedOverview = flooded; // used only to draw the zoomed-out map
@@ -144,9 +150,24 @@ var rec  = getMeanNTL('2026-01-01', '2026-04-01'); // Recovery period
 
 // Calculate NTL Recovery Index: (Recovery - Post-flood) / Pre-flood
 // An offset of 0.1 is added to the denominator to prevent division by zero errors
-var ntlRecovery = rec.subtract(post)
-  .divide(pre.add(0.1)) 
+var ntlRecoveryAll = rec.subtract(post)
+  .divide(pre.add(0.1))
   .rename('NTL_Recovery');
+
+// Remove the rivers. This dataset also has values over water, and the
+// district boundary includes rivers. A 500 m night-light pixel is kept
+// only if at least half of it is land.
+var MIN_LAND_SHARE = 0.5;
+var ntlProjection = ntlCol.first().projection();
+var landShare = permanentWater.not()
+  .reduceResolution({reducer: ee.Reducer.mean(), maxPixels: 4096})
+  .reproject(ntlProjection);
+var landMask = landShare.gte(MIN_LAND_SHARE);
+
+// Keep the original 500 m pixels, so the map looks the same at every zoom level.
+var ntlRecovery = ntlRecoveryAll
+  .reproject(ntlProjection)
+  .updateMask(landMask);
 
 
 // ==========================================
@@ -188,7 +209,12 @@ var roadDensity = roads.reduceNeighborhood({
 // Note: Wealth is excluded here because it will be pulled from the RWI points directly
 var stack = ntlRecovery
   .addBands(popDensity)
-  .addBands(roadDensity);
+  .addBands(roadDensity)
+  // Light levels in the three periods, to check later if very dark places
+  // (where the index is mostly noise) affect the result.
+  .addBands(pre.rename('NTL_Pre'))
+  .addBands(post.rename('NTL_Post'))
+  .addBands(rec.rename('NTL_Rec'));
 
 // Sample the raster stack at the exact locations of the RWI wealth points
 var regressionData = stack.sampleRegions({
@@ -233,8 +259,9 @@ print('Wealth (RWI) Coeff (β2):', coefficients.get([0,2]));
 print('RoadDensity Coeff (β3):', coefficients.get([0,3]));
 
 // Add raster layers to the map for visual inspection
-Map.addLayer(ntlRecovery, {min: -0.5, max: 0.5, palette: ['red', 'white', 'green']}, 'NTL Recovery Index');
-Map.addLayer(popDensity, {min: 0, max: 50, palette: ['white', 'purple']}, 'Population Density');
+// They are off at first, so that they do not cover the flood map.
+Map.addLayer(ntlRecovery, {min: -0.5, max: 0.5, palette: ['b2182b', 'f7f7f7', '2166ac']}, 'NTL Recovery Index (land only)', false);
+Map.addLayer(popDensity, {min: 0, max: 50, palette: ['white', 'purple']}, 'Population Density', false);
 // (Wealth image is no longer visualized here as it remains a point collection)
 
 
@@ -246,4 +273,13 @@ Export.table.toDrive({
   collection: regressionData,
   description: 'Bhola_SocioEconomic_Recovery_Table',
   fileFormat: 'CSV'
+});
+
+// Export the recovery index itself (real values, land only).
+Export.image.toDrive({
+  image: ntlRecovery.toFloat(),
+  description: 'Bhola_NTL_Recovery_Index',
+  region: Bhola,
+  scale: 500,
+  maxPixels: 1e13
 });
