@@ -1,111 +1,126 @@
-var name2=table.aggregate_array("NAME_3")
-print(name2)
-var aoi=table
-.filter(ee.Filter.eq("NAME_2","Bhola"))
-print(table)
+// =====================================================================
+// Flood Detection and Recovery Assessment, Bhola District, Bangladesh
+// Part A: flood detection with Sentinel-1 (May vs June 2025)
+// Part B: recovery with VIIRS night-time lights, and OLS regression
+//
+// Paste this script into the Google Earth Engine Code Editor and press Run.
+// =====================================================================
 
+
+// #####################################################################
+// PART A: FLOOD DETECTION
+// #####################################################################
 
 // ---------------------------
-// 1️⃣ Define Region of Interest
+// 1. Study area
 // ---------------------------
-// Sylhet ROI is already defined
-var Bhola = aoi.geometry(); // replace with your geometry
+// Public district boundary (FAO GAUL 2015), so no private asset is needed.
+// To use your own boundary, replace "aoi" with your FeatureCollection.
+var aoi = ee.FeatureCollection('FAO/GAUL/2015/level2')
+  .filter(ee.Filter.eq('ADM0_NAME', 'Bangladesh'))
+  .filter(ee.Filter.eq('ADM2_NAME', 'Bhola'));
+print('Study area (must contain 1 feature):', aoi);
 
+var Bhola = aoi.geometry();
 Map.centerObject(Bhola, 10);
-Map.addLayer(Bhola, {color: 'red'}, 'Bhola');
+Map.addLayer(Bhola, {color: 'red'}, 'Bhola', false);
 
 // ---------------------------
-// 2️⃣ Load Sentinel-1 SAR Collection
-// ---------------------------
-var collectionVV = ee.ImageCollection('COPERNICUS/S1_GRD')
-  .filter(ee.Filter.eq('instrumentMode', 'IW'))
-  .filter(ee.Filter.listContains('transmitterReceiverPolarisation', 'VV'))
-  .filter(ee.Filter.eq('orbitProperties_pass', 'DESCENDING'))
-  .filterMetadata('resolution_meters', 'equals', 10)
-  .filterBounds(Bhola)
-  .select('VV');
-
-var collectionVH = ee.ImageCollection('COPERNICUS/S1_GRD')
-  .filter(ee.Filter.eq('instrumentMode', 'IW'))
-  .filter(ee.Filter.listContains('transmitterReceiverPolarisation', 'VH'))
-  .filter(ee.Filter.eq('orbitProperties_pass', 'DESCENDING'))
-  .filterMetadata('resolution_meters', 'equals', 10)
-  .filterBounds(Bhola)
-  .select('VH');
-
-print(collectionVV, 'VV Collection');
-print(collectionVH, 'VH Collection');
-
-// ---------------------------
-// 3️⃣ Filter by date for before and after flood
-// ---------------------------
-var beforeVV = collectionVV.filterDate('2025-05-01', '2025-05-31').max().clip(Bhola);
-var afterVV = collectionVV.filterDate('2025-06-01', '2025-06-30').max().clip(Bhola);
-var beforeVH = collectionVH.filterDate('2025-05-01', '2025-05-31').max().clip(Bhola);
-var afterVH = collectionVH.filterDate('2025-06-01', '2025-06-30').max().clip(Bhola);
-
-// ---------------------------
-// 4️⃣ Apply speckle reduction (focal mean)
+// 2. Load Sentinel-1 and reduce speckle
 // ---------------------------
 var SMOOTHING_RADIUS = 50; // meters
-beforeVV = beforeVV.focal_mean(SMOOTHING_RADIUS, 'circle', 'meters');
-beforeVH = beforeVH.focal_mean(SMOOTHING_RADIUS, 'circle', 'meters');
-afterVV = afterVV.focal_mean(SMOOTHING_RADIUS, 'circle', 'meters');
-afterVH = afterVH.focal_mean(SMOOTHING_RADIUS, 'circle', 'meters');
+
+// Smooth each image first, so that single noisy pixels
+// do not control the minimum composite in step 3.
+function smooth(image) {
+  return image.focalMean(SMOOTHING_RADIUS, 'circle', 'meters');
+}
+
+var s1 = ee.ImageCollection('COPERNICUS/S1_GRD')
+  .filter(ee.Filter.eq('instrumentMode', 'IW'))
+  .filter(ee.Filter.listContains('transmitterReceiverPolarisation', 'VV'))
+  .filter(ee.Filter.listContains('transmitterReceiverPolarisation', 'VH'))
+  .filter(ee.Filter.eq('orbitProperties_pass', 'DESCENDING'))
+  .filter(ee.Filter.eq('resolution_meters', 10))
+  .filterBounds(Bhola)
+  .select(['VV', 'VH']);
 
 // ---------------------------
-// 5️⃣ Compute VV+VH combined ratio for flood detection
+// 3. Images before and after the flood
 // ---------------------------
-var ratioVH = afterVH.divide(beforeVH);
-var ratioVV = afterVV.divide(beforeVV);
+// The end date in filterDate is not included, so use the first day
+// of the next month to cover the whole month.
+var beforeCol = s1.filterDate('2025-05-01', '2025-06-01');
+var afterCol  = s1.filterDate('2025-06-01', '2025-07-01');
+print('Number of images before the flood:', beforeCol.size());
+print('Number of images after the flood:', afterCol.size());
 
-// Combined flood mask: VH ratio >1.5 AND VV ratio >1.2
-var floodedCombined = ratioVH.gt(1.25).and(ratioVV.gt(1.2));
-var floodedMasked = floodedCombined.updateMask(floodedCombined);
-
-// Display flooded areas
-Map.addLayer(floodedMasked, {palette: "0000FF"}, 'Flooded Areas VV+VH', 1);
-Map.addLayer(floodedCombined, {}, 'combined Flooded Areas VV+VH');
-Map.addLayer(ratioVH, {min:0, max:2}, 'VH Ratio', 0);
-Map.addLayer(ratioVV, {min:0, max:2}, 'VV Ratio', 0);
-
-// ---------------------------
-// 6️⃣ Calculate total flooded area
-// ---------------------------
-var pixelArea = ee.Image.pixelArea();
-var floodedPixelArea = pixelArea.updateMask(floodedMasked);
-var floodedArea = floodedPixelArea.reduceRegion({
-  reducer: ee.Reducer.sum(),
-  geometry: Bhola,
-  scale: 10,
-  maxPixels: 1e13
-});
-
-var floodedArea_m2 = floodedArea.get('area');
-var floodedArea_km2 = ee.Number(floodedArea_m2).divide(1e6);
-print('Total Flooded Area (m²):', floodedArea_m2);
-print('Total Flooded Area (km²):', floodedArea_km2);
+// Before: median = normal condition.
+// After: minimum = largest flood extent, because water looks dark in radar.
+var before = beforeCol.map(smooth).median().clip(Bhola);
+var after  = afterCol.map(smooth).min().clip(Bhola);
 
 // ---------------------------
-// 7️⃣ Optional: Export flooded area as GeoTIFF
+// 4. Flood mask from the VV and VH ratio
+// ---------------------------
+// Backscatter is in dB (negative values). A ratio above 1 means the
+// surface became darker. The 1.25 threshold follows the UN-SPIDER practice.
+var VH_THRESHOLD = 1.25;
+var VV_THRESHOLD = 1.2;
+
+var ratioVH = after.select('VH').divide(before.select('VH'));
+var ratioVV = after.select('VV').divide(before.select('VV'));
+var floodRaw = ratioVH.gt(VH_THRESHOLD).and(ratioVV.gt(VV_THRESHOLD));
+
+// ---------------------------
+// 5. Clean the flood mask
+// ---------------------------
+// Remove permanent water (water for 10 or more months a year).
+var permanentWater = ee.Image('JRC/GSW1_4/GlobalSurfaceWater')
+  .select('seasonality').unmask(0).gte(10);
+var flooded = floodRaw.and(permanentWater.not());
+flooded = flooded.updateMask(flooded);
+
+// Remove very small patches (fewer than 8 connected pixels).
+flooded = flooded.updateMask(flooded.connectedPixelCount(25).gte(8));
+
+Map.addLayer(ratioVH, {min: 0, max: 2}, 'VH ratio', false);
+Map.addLayer(ratioVV, {min: 0, max: 2}, 'VV ratio', false);
+Map.addLayer(permanentWater.selfMask().clip(Bhola), {palette: ['08306b']}, 'Permanent water', false);
+Map.addLayer(flooded, {palette: ['0000FF']}, 'Flooded area');
+
+// ---------------------------
+// 6. Flooded area
+// ---------------------------
+var floodedArea = flooded.multiply(ee.Image.pixelArea()).rename('area')
+  .reduceRegion({
+    reducer: ee.Reducer.sum(),
+    geometry: Bhola,
+    scale: 10,
+    maxPixels: 1e13,
+    tileScale: 4
+  });
+var floodedArea_km2 = ee.Number(floodedArea.get('area')).divide(1e6);
+print('Total flooded area (km2):', floodedArea_km2);
+
+// ---------------------------
+// 7. Export the flood map
 // ---------------------------
 Export.image.toDrive({
-  image: floodedMasked,
-  description: 'Sylhet_Flood_VV_VH_Aug2023',
+  image: flooded.toByte(),
+  description: 'Bhola_Flood_VV_VH_June2025',
   scale: 10,
   region: Bhola,
   maxPixels: 1e13
 });
 
 
-
-
-//////Flood recovery
-
-
+// #####################################################################
+// PART B: FLOOD RECOVERY
+// #####################################################################
 
 // ==========================================
-// 2. Process NASA VNP46A2 NTL Data
+// 8. Process NASA VNP46A2 NTL Data
 // ==========================================
 var ntlCol = ee.ImageCollection("NASA/VIIRS/002/VNP46A2")
   .select('Gap_Filled_DNB_BRDF_Corrected_NTL');
@@ -116,9 +131,9 @@ function getMeanNTL(start, end) {
 }
 
 // Define the three temporal windows for the flood event
-var pre  = getMeanNTL('2025-01-01', '2025-06-30'); // Baseline before flood
-var post = getMeanNTL('2025-08-01', '2025-10-31'); // Immediate aftermath
-var rec  = getMeanNTL('2026-01-01', '2026-03-30'); // Recovery period
+var pre  = getMeanNTL('2025-01-01', '2025-06-01'); // Baseline, ends before the June flood
+var post = getMeanNTL('2025-08-01', '2025-11-01'); // Immediate aftermath
+var rec  = getMeanNTL('2026-01-01', '2026-04-01'); // Recovery period
 
 // Calculate NTL Recovery Index: (Recovery - Post-flood) / Pre-flood
 // An offset of 0.1 is added to the denominator to prevent division by zero errors
@@ -128,11 +143,14 @@ var ntlRecovery = rec.subtract(post)
 
 
 // ==========================================
-// 3. Process Independent Variables (X)
+// 9. Process Independent Variables (X)
 // ==========================================
 
-// Variable 1: Population Density (WorldPop)
-var pop = ee.ImageCollection("WorldPop/GP/100m/pop").filterDate('2020').mean();
+// Variable 1: Population (WorldPop 2020, people per 100 m pixel)
+var pop = ee.ImageCollection("WorldPop/GP/100m/pop")
+  .filter(ee.Filter.eq('country', 'BGD'))
+  .filter(ee.Filter.eq('year', 2020))
+  .mean();
 var popDensity = pop.rename('PopDensity').clip(Bhola);
 
 // Variable 2: Wealth Index (Meta RWI)
@@ -153,7 +171,7 @@ var roadDensity = roads.reduceNeighborhood({
 
 
 // ==========================================
-// 4. Data Sampling & Preparation
+// 10. Data Sampling & Preparation
 // ==========================================
 
 // Create a multi-band image (stack) of the raster variables
@@ -177,7 +195,7 @@ var regressionData = stack.sampleRegions({
 
 
 // ==========================================
-// 5. Ordinary Least Squares (OLS) Regression
+// 11. Ordinary Least Squares (OLS) Regression
 // ==========================================
 
 // Run Linear Regression: NTL_Recovery ~ PopDensity + rwi + RoadDensity
@@ -189,13 +207,15 @@ var result = regressionData.reduceColumns({
 
 
 // ==========================================
-// 6. Output & Visualization
+// 12. Output & Visualization
 // ==========================================
 
 // Extract the calculated coefficients matrix and transpose it for easier reading
 var coefficients = ee.Array(result.get('coefficients')).transpose();
 
 print('--- Regression Results ---');
+print('Number of sample points:', regressionData.size());
+print('RMS residual:', ee.Array(result.get('residuals')).get([0]));
 print('Intercept (β0):', coefficients.get([0,0]));
 print('PopDensity Coeff (β1):', coefficients.get([0,1]));
 print('Wealth (RWI) Coeff (β2):', coefficients.get([0,2])); 
@@ -208,7 +228,7 @@ Map.addLayer(popDensity, {min: 0, max: 50, palette: ['white', 'purple']}, 'Popul
 
 
 // ==========================================
-// 7. Data Export
+// 13. Data Export
 // ==========================================
 // Export the final compiled data table to Google Drive for external analysis (e.g., Python/R)
 Export.table.toDrive({

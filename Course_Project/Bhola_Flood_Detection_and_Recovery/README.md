@@ -4,7 +4,7 @@
 
 ## Method
 
-1. **Flood detection:** compare Sentinel-1 VV and VH images from May and June 2025.
+1. **Flood detection:** smooth the Sentinel-1 VV and VH images, then compare the May 2025 median with the June 2025 minimum (ratio thresholds: VH 1.25, VV 1.2). Permanent water and very small patches are removed.
 2. **Recovery index:** compare VIIRS night-time lights before the flood, after it, and in early 2026.
 3. **Regression:** relate the recovery index to population density, relative wealth and road density (OLS).
 
@@ -13,10 +13,17 @@
 | Data | Source |
 |---|---|
 | Radar images | Sentinel-1 GRD |
+| Permanent water | JRC Global Surface Water |
+| District boundary | FAO GAUL 2015 |
 | Night-time lights | NASA VIIRS VNP46A2 |
 | Population | WorldPop |
 | Wealth | Meta Relative Wealth Index |
 | Roads | GHSL built-up characteristics |
+
+## Limitations
+
+- Flooded rice fields can look like flood water in radar images.
+- The flood map has not been checked against field data.
 
 ## Links
 
